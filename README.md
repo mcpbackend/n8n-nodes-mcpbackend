@@ -37,6 +37,51 @@ Choose a **Resource**, then an **Operation**. Only operations and input fields f
 | set_table_rls      | `PUT /v1/projects/:projectId/tables/:table/rls`      |
 | update_team_member | `PATCH /v1/team/:memberId`                           |
 
+## Example
+
+List your projects, then check the first project's usage against its plan limits.
+
+1. Add the **MCPBackend** node, select your credential, and choose **Resource: Project → Operation: List Projects**. The node sends `GET /v1/projects` and returns each project with its data API URLs:
+
+```json
+{
+	"projects": [
+		{
+			"id": "prj_8d1c4b7a",
+			"name": "Orders app",
+			"slug": "orders-app",
+			"plan": "free",
+			"status": "active",
+			"createdAt": "2026-11-03T12:05:00.000Z",
+			"api": {
+				"baseUrl": "https://data.mcpbackend.com/v1/prj_8d1c4b7a/db",
+				"tableUrlTemplate": "https://data.mcpbackend.com/v1/prj_8d1c4b7a/db/{table}",
+				"authBaseUrl": "https://data.mcpbackend.com/v1/prj_8d1c4b7a/auth"
+			}
+		}
+	]
+}
+```
+
+2. Add a second **MCPBackend** node with **Resource: Project → Operation: Get Usage** and set **Project ID** to the expression `{{ $json.projects[0].id }}`. It sends `GET /v1/projects/prj_8d1c4b7a/usage` and returns this month's usage next to the plan limits:
+
+```json
+{
+	"period": "2026-11",
+	"usage": { "rowsRead": 12840, "rowsWritten": 2310, "apiRequests": 4102, "storageBytes": 5242880 },
+	"limits": {
+		"rowsRead": 1000000,
+		"rowsWritten": 10000,
+		"apiRequests": 25000,
+		"storageBytes": 52428800
+	}
+}
+```
+
+Both operations only read data, so no confirmation switch is shown. Add an **IF** node on the usage values to send an alert before a project reaches its limits.
+
+The package includes this workflow as [`examples/account-check.json`](examples/account-check.json). In n8n, open a new workflow, choose **Import from File** (or paste the JSON onto the canvas), then select your MCPBackend credential on both nodes.
+
 ## Signed webhook trigger
 
 The **MCPBackend Trigger** registers an event subscription when a workflow activates, checks the stored subscription on subsequent activations, and removes only that subscription when the workflow deactivates. It verifies the provider's HMAC signature against the original request body, checks event freshness and resource ownership, and rejects unsigned or altered payloads. Signing secrets stay in the node's workflow state and are never emitted as event data.
@@ -45,7 +90,7 @@ Use a public HTTPS n8n webhook URL. Select an owned project and its event types.
 
 ## Workflow behavior
 
-Each input item makes one API request and produces one linked output item. Optional pagination fields can be passed through the node's options; list responses retain their next-page cursor or offset. Write operations require the node's explicit confirmation switch. Failed requests stop the workflow unless **Continue On Fail** is enabled. HTTP errors are summarized without including credentials or raw request headers.
+Each input item makes one API request and produces one linked output item. List operations return the complete list in one response. Write operations require the node's explicit confirmation switch. Failed requests stop the workflow unless **Continue On Fail** is enabled. HTTP errors are summarized without including credentials or raw request headers.
 
 Requests use the fixed product API origin, encode resource identifiers, and do not follow redirects. Use a dedicated account for automation when you want separate access and data. Account ownership, workspace permissions, billing limits, and entitlement checks are enforced by the product API.
 
@@ -61,7 +106,7 @@ MIT license.
 
 The request origin and OAuth resource are the product API shown above. GET reads a resource, POST creates or requests an explicitly confirmed action, PATCH updates, and DELETE removes the selected owned resource. The node does not forward requests to a protocol server. Authentication, permissions and ownership are enforced before the API executes an operation.
 
-## Release checks (3.1.1)
+## Release checks (3.1.2)
 
 Resource and Operation definitions are explicit in the TypeScript node source. This minor update preserves API endpoints, credential types and operation identifiers. Every publication must pass Prettier, the official n8n node CLI linter with zero warnings, the runtime tests, and the n8n community package scanner against both TypeScript source and compiled JavaScript. GitHub Actions runs these checks before publishing with npm provenance.
 

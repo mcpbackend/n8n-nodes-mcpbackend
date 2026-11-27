@@ -1,5 +1,5 @@
 {
-	"name": "MCPBackend account check",
+	"name": "MCPBackend project usage check",
 	"nodes": [
 		{
 			"parameters": {},
@@ -11,13 +11,38 @@
 		},
 		{
 			"parameters": {
+				"resource": "projects",
 				"operation": "list_projects"
 			},
-			"id": "account",
-			"name": "MCPBackend",
+			"id": "list-projects",
+			"name": "List projects",
 			"type": "n8n-nodes-mcpbackend.mcpbackend",
 			"typeVersion": 1,
-			"position": [260, 0]
+			"position": [240, 0],
+			"credentials": {
+				"mcpbackendOAuth2Api": {
+					"id": "",
+					"name": "MCPBackend account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "projects",
+				"operation": "get_usage",
+				"get_usage__projectId": "={{ $json.projects[0].id }}"
+			},
+			"id": "get-usage",
+			"name": "Get usage",
+			"type": "n8n-nodes-mcpbackend.mcpbackend",
+			"typeVersion": 1,
+			"position": [480, 0],
+			"credentials": {
+				"mcpbackendOAuth2Api": {
+					"id": "",
+					"name": "MCPBackend account"
+				}
+			}
 		}
 	],
 	"connections": {
@@ -25,7 +50,18 @@
 			"main": [
 				[
 					{
-						"node": "MCPBackend",
+						"node": "List projects",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"List projects": {
+			"main": [
+				[
+					{
+						"node": "Get usage",
 						"type": "main",
 						"index": 0
 					}
